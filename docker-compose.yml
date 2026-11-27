@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: autospot_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-autospot}
+      POSTGRES_USER: ${POSTGRES_USER:-autospot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-autospot_secure_2026}
+    volumes:
+      - autospot_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-autospot} -d ${POSTGRES_DB:-autospot}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - autospot_net
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: autospot_web
+    restart: unless-stopped
+    ports:
+      - "3108:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URI: ${DATABASE_URI:-postgresql://autospot:autospot_secure_2026@db:5432/autospot}
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:-autospot_gt_2026_super_secret_key_change_in_prod_98a7f6e5d4c3b2a1}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3108}
+      AUTO_SEED: ${AUTO_SEED:-true}
+      PAYLOAD_DB_PUSH: ${PAYLOAD_DB_PUSH:-true}
+    volumes:
+      - autospot_media:/app/media
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 25s
+    networks:
+      - autospot_net
+
+volumes:
+  autospot_pgdata:
+  autospot_media:
+
+networks:
+  autospot_net:
+    driver: bridge
