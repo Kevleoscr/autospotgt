@@ -28,8 +28,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const payload = await getPayloadClient()
     const vehicles = await payload.find({
       collection: 'vehicles',
+      where: { status: { not_equals: 'vendido' } },
       limit: 1000,
       depth: 0,
+      select: {
+        slug: true,
+        updatedAt: true,
+      },
     })
     for (const v of vehicles.docs) {
       entries.push({

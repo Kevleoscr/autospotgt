@@ -34,12 +34,14 @@ export async function runSeedIfEmpty(payload: Payload): Promise<void> {
     limit: 1,
   })
   if (existingUsers.totalDocs === 0) {
+    const demoEmail = process.env.DEMO_ADMIN_EMAIL?.trim() || 'admin@autospotgt.com'
+    const demoPassword = process.env.DEMO_ADMIN_PASSWORD?.trim() || 'AutoSpot2026!'
     await payload.create({
       collection: 'users',
       data: {
         name: 'Administrador Auto Spot',
-        email: 'admin@autospotgt.com',
-        password: 'AutoSpot2026!',
+        email: demoEmail,
+        password: demoPassword,
         role: 'admin',
         phone: '(+502) 2270-0029',
       },

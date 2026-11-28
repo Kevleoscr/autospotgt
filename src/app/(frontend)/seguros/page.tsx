@@ -1,5 +1,5 @@
 import { ShieldCheck } from 'lucide-react'
-import { getPayloadClient } from '@/lib/payload'
+import { getInsurancePartners } from '@/lib/payload'
 import { LeadForm } from '@/components/forms/LeadForm'
 
 export const dynamic = 'force-dynamic'
@@ -10,13 +10,7 @@ export const metadata = {
 }
 
 export default async function SegurosPage() {
-  const payload = await getPayloadClient()
-  const insurersRes = await payload.find({
-    collection: 'insurance-partners',
-    where: { active: { equals: true } },
-    sort: 'sortOrder',
-    limit: 12,
-  })
+  const insurers = await getInsurancePartners()
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
@@ -34,7 +28,7 @@ export default async function SegurosPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {insurersRes.docs.map((ins) => (
+        {insurers.map((ins) => (
           <div
             key={ins.id}
             className="bg-white rounded-2xl p-6 border border-zinc-200 shadow-sm space-y-2"

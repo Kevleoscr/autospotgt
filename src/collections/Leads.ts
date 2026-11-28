@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isStaff } from './Users'
+import { canManageLeads, isAdmin } from './Users'
 
 export const Leads: CollectionConfig = {
   slug: 'leads',
@@ -13,10 +13,37 @@ export const Leads: CollectionConfig = {
     defaultColumns: ['fullName', 'leadType', 'phone', 'status', 'createdAt'],
   },
   access: {
-    read: isStaff,
+    read: canManageLeads,
     create: () => false, // Creación exclusiva vía /api/leads con validación Zod y rate limiting
-    update: isStaff,
-    delete: isStaff,
+    update: canManageLeads,
+    delete: isAdmin,
+  },
+  hooks: {
+    afterChange: [
+      async ({ doc, operation, req }) => {
+        if (operation !== 'create') return
+        const webhookUrl = process.env.LEADS_WEBHOOK_URL?.trim()
+        if (!webhookUrl || !webhookUrl.startsWith('https://')) return
+        try {
+          await fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: doc.id,
+              leadType: doc.leadType,
+              fullName: doc.fullName,
+              email: doc.email,
+              phone: doc.phone,
+              sourcePath: doc.sourcePath,
+              createdAt: doc.createdAt,
+            }),
+            signal: AbortSignal.timeout(5000),
+          })
+        } catch (err) {
+          req.payload.logger.warn({ err }, 'No se pudo enviar notificación webhook del lead')
+        }
+      },
+    ],
   },
   fields: [
     {
@@ -142,7 +169,7 @@ export const Leads: CollectionConfig = {
           name: 'image',
           label: 'Imagen',
           type: 'upload',
-          relationTo: 'media',
+          relationTo: 'lead-media',
           required: true,
         },
       ],

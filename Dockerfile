@@ -40,7 +40,7 @@ COPY --from=builder /app/seed-assets ./seed-assets
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-RUN mkdir -p /app/media && chown -R nextjs:nodejs /app/media
+RUN mkdir -p /app/media /app/private-media && chown -R nextjs:nodejs /app/media /app/private-media
 
 USER nextjs
 

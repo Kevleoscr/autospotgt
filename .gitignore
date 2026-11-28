@@ -14,6 +14,8 @@ out/
 # Uploaded media (keep folder placeholder)
 media/*
 !media/.gitkeep
+private-media/*
+!private-media/.gitkeep
 
 # OS & Logs
 .DS_Store

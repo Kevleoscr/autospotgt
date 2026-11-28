@@ -1,5 +1,7 @@
 import type { GlobalConfig } from 'payload'
-import { isStaff } from '../collections/Users'
+import { isAdmin } from '../collections/Users'
+import { CACHE_TAGS, safeRevalidateTag } from '../lib/cache'
+import { isSafeHref, isValidHexColor } from '../lib/security'
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
@@ -9,7 +11,14 @@ export const SiteSettings: GlobalConfig = {
   },
   access: {
     read: () => true,
-    update: isStaff,
+    update: isAdmin,
+  },
+  hooks: {
+    afterChange: [
+      () => {
+        safeRevalidateTag(CACHE_TAGS.siteSettings)
+      },
+    ],
   },
   fields: [
     {
@@ -59,6 +68,10 @@ export const SiteSettings: GlobalConfig = {
                   label: 'Enlace de barra superior',
                   type: 'text',
                   defaultValue: '/vender-vehiculo',
+                  validate: (val: unknown) =>
+                    !val || isSafeHref(val, { allowRelative: true })
+                      ? true
+                      : 'Ingresa una ruta relativa (/...) o URL https:// válida.',
                   admin: { width: '40%' },
                 },
               ],
@@ -68,6 +81,10 @@ export const SiteSettings: GlobalConfig = {
               label: 'Color de acento (HEX)',
               type: 'text',
               defaultValue: '#FFCC00',
+              validate: (val: unknown) =>
+                !val || isValidHexColor(val)
+                  ? true
+                  : 'Ingresa un color HEX válido de 6 dígitos (ej. #FFCC00).',
               admin: {
                 description: 'Color principal de marca (por defecto Amarillo Auto Spot #FFCC00).',
               },
@@ -205,6 +222,10 @@ export const SiteSettings: GlobalConfig = {
                   label: 'URL Facebook',
                   type: 'text',
                   defaultValue: 'https://www.facebook.com/profile.php?id=100086472571463',
+                  validate: (val: unknown) =>
+                    !val || isSafeHref(val, { allowRelative: false })
+                      ? true
+                      : 'La URL debe iniciar con https://',
                   admin: { width: '50%' },
                 },
                 {
@@ -212,6 +233,10 @@ export const SiteSettings: GlobalConfig = {
                   label: 'URL Instagram',
                   type: 'text',
                   defaultValue: 'https://www.instagram.com/autospot.gt/',
+                  validate: (val: unknown) =>
+                    !val || isSafeHref(val, { allowRelative: false })
+                      ? true
+                      : 'La URL debe iniciar con https://',
                   admin: { width: '50%' },
                 },
               ],

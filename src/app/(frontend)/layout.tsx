@@ -23,13 +23,21 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const dynamic = 'force-dynamic'
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3108'
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: 'Auto Spot GT | Vehículos Certificados, Financiamiento y Talleres en Guatemala',
     template: '%s | Auto Spot GT',
   },
   description:
     'Más de 50 años ofreciendo vehículos certificados en Ciudad de Guatemala. Inventario en USD y GTQ, financiamiento ágil, seguros, compra directa y Talleres Rodas.',
+  openGraph: {
+    type: 'website',
+    locale: 'es_GT',
+    siteName: 'Auto Spot GT',
+  },
 }
 
 export default async function FrontendLayout({

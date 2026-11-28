@@ -52,6 +52,8 @@ export function LeadForm({
   // Campos de financiamiento
   const [applicantType, setApplicantType] = useState('Persona Individual')
   const [preferredPartner, setPreferredPartner] = useState(financingPartners[0]?.name || '')
+  const [desiredDownPayment, setDesiredDownPayment] = useState('20')
+  const [desiredTermMonths, setDesiredTermMonths] = useState('60')
 
   const showVehicleFields = leadType === 'seguro' || leadType === 'vender_vehiculo'
   const showSellFields = leadType === 'vender_vehiculo'
@@ -73,6 +75,7 @@ export function LeadForm({
         fd.append('phone', phone)
         fd.append('message', message)
         fd.append('website', website)
+        if (vehicleId) fd.append('vehicleId', vehicleId)
         if (sourcePath) fd.append('sourcePath', sourcePath)
         if (vehicleBrand) fd.append('vehicleBrand', vehicleBrand)
         if (vehicleModel) fd.append('vehicleModel', vehicleModel)
@@ -120,6 +123,8 @@ export function LeadForm({
               ? {
                   applicantType,
                   preferredPartner,
+                  desiredDownPayment: Number(desiredDownPayment),
+                  desiredTermMonths: Number(desiredTermMonths),
                 }
               : {}),
           }),
@@ -268,6 +273,7 @@ export function LeadForm({
           <select
             value={applicantType}
             onChange={(e) => setApplicantType(e.target.value)}
+            aria-label="Tipo de solicitante"
             className="px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-sm"
           >
             <option value="Persona Individual">Persona Individual</option>
@@ -276,6 +282,7 @@ export function LeadForm({
           <select
             value={preferredPartner}
             onChange={(e) => setPreferredPartner(e.target.value)}
+            aria-label="Entidad financiera preferida"
             className="px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-sm"
           >
             {financingPartners.map((p) => (
@@ -284,6 +291,34 @@ export function LeadForm({
               </option>
             ))}
             <option value="Asesoría general">Que me recomienden la mejor opción</option>
+          </select>
+          <select
+            value={desiredDownPayment}
+            onChange={(e) => setDesiredDownPayment(e.target.value)}
+            aria-label="Enganche deseado"
+            className="px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-sm"
+          >
+            <option value="10">Enganche sugerido: 10%</option>
+            <option value="15">Enganche sugerido: 15%</option>
+            <option value="20">Enganche sugerido: 20%</option>
+            <option value="25">Enganche sugerido: 25%</option>
+            <option value="30">Enganche sugerido: 30%</option>
+            <option value="40">Enganche sugerido: 40%</option>
+            <option value="50">Enganche sugerido: 50%</option>
+          </select>
+          <select
+            value={desiredTermMonths}
+            onChange={(e) => setDesiredTermMonths(e.target.value)}
+            aria-label="Plazo deseado"
+            className="px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-sm"
+          >
+            <option value="12">Plazo: 12 meses (1 año)</option>
+            <option value="24">Plazo: 24 meses (2 años)</option>
+            <option value="36">Plazo: 36 meses (3 años)</option>
+            <option value="48">Plazo: 48 meses (4 años)</option>
+            <option value="60">Plazo: 60 meses (5 años)</option>
+            <option value="72">Plazo: 72 meses (6 años)</option>
+            <option value="84">Plazo: 84 meses (7 años)</option>
           </select>
         </div>
       )}

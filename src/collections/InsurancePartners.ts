@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
-import { isStaff } from './Users'
+import { isAdmin } from './Users'
+import { CACHE_TAGS, safeRevalidateTag } from '../lib/cache'
 
 export const InsurancePartners: CollectionConfig = {
   slug: 'insurance-partners',
@@ -14,9 +15,21 @@ export const InsurancePartners: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: isStaff,
-    update: isStaff,
-    delete: isStaff,
+    create: isAdmin,
+    update: isAdmin,
+    delete: isAdmin,
+  },
+  hooks: {
+    afterChange: [
+      () => {
+        safeRevalidateTag(CACHE_TAGS.insurancePartners)
+      },
+    ],
+    afterDelete: [
+      () => {
+        safeRevalidateTag(CACHE_TAGS.insurancePartners)
+      },
+    ],
   },
   fields: [
     { name: 'name', label: 'Nombre de la aseguradora', type: 'text', required: true },

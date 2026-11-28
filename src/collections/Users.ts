@@ -8,6 +8,14 @@ export const isStaff: Access = ({ req: { user } }) => {
   return Boolean(user && ['admin', 'inventory', 'sales'].includes(user.role))
 }
 
+export const canManageCatalog: Access = ({ req: { user } }) => {
+  return Boolean(user && ['admin', 'inventory'].includes(user.role))
+}
+
+export const canManageLeads: Access = ({ req: { user } }) => {
+  return Boolean(user && ['admin', 'sales'].includes(user.role))
+}
+
 export const Users: CollectionConfig = {
   slug: 'users',
   labels: {

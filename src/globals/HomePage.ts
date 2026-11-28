@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload'
-import { isStaff } from '../collections/Users'
+import { canManageCatalog } from '../collections/Users'
+import { CACHE_TAGS, safeRevalidateTag } from '../lib/cache'
 
 export const HomePage: GlobalConfig = {
   slug: 'home-page',
@@ -9,7 +10,14 @@ export const HomePage: GlobalConfig = {
   },
   access: {
     read: () => true,
-    update: isStaff,
+    update: canManageCatalog,
+  },
+  hooks: {
+    afterChange: [
+      () => {
+        safeRevalidateTag(CACHE_TAGS.homePage)
+      },
+    ],
   },
   fields: [
     {

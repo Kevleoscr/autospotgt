@@ -35,8 +35,12 @@ services:
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3108}
       AUTO_SEED: ${AUTO_SEED:-true}
       PAYLOAD_DB_PUSH: ${PAYLOAD_DB_PUSH:-true}
+      DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-admin@autospotgt.com}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-AutoSpot2026!}
+      LEADS_WEBHOOK_URL: ${LEADS_WEBHOOK_URL:-}
     volumes:
       - autospot_media:/app/media
+      - autospot_private_media:/app/private-media
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:3000/api/health || exit 1"]
       interval: 15s
@@ -49,6 +53,7 @@ services:
 volumes:
   autospot_pgdata:
   autospot_media:
+  autospot_private_media:
 
 networks:
   autospot_net:

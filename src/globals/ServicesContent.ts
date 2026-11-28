@@ -1,5 +1,7 @@
 import type { GlobalConfig } from 'payload'
-import { isStaff } from '../collections/Users'
+import { isAdmin } from '../collections/Users'
+import { CACHE_TAGS, safeRevalidateTag } from '../lib/cache'
+import { isSafeHref } from '../lib/security'
 
 export const ServicesContent: GlobalConfig = {
   slug: 'services-content',
@@ -9,7 +11,14 @@ export const ServicesContent: GlobalConfig = {
   },
   access: {
     read: () => true,
-    update: isStaff,
+    update: isAdmin,
+  },
+  hooks: {
+    afterChange: [
+      () => {
+        safeRevalidateTag(CACHE_TAGS.servicesContent)
+      },
+    ],
   },
   fields: [
     {
@@ -106,7 +115,16 @@ export const ServicesContent: GlobalConfig = {
                 { name: 'title', label: 'Título', type: 'text', required: true },
                 { name: 'description', label: 'Descripción', type: 'textarea', required: true },
                 { name: 'ctaLabel', label: 'Texto del botón', type: 'text', required: true },
-                { name: 'ctaHref', label: 'Ruta destino', type: 'text', required: true },
+                {
+                  name: 'ctaHref',
+                  label: 'Ruta destino',
+                  type: 'text',
+                  required: true,
+                  validate: (val: unknown) =>
+                    isSafeHref(val, { allowRelative: true })
+                      ? true
+                      : 'Ingresa una ruta relativa (/...) o URL https:// válida.',
+                },
               ],
             },
           ],

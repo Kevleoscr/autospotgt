@@ -3,7 +3,7 @@ import path from 'path'
 import { NextRequest, NextResponse } from 'next/server'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import sharp from 'sharp'
-import { getPayloadClient, getSiteSettings } from '@/lib/payload'
+import { getSiteSettings, getVehicleBySlug } from '@/lib/payload'
 import { convertPrice, formatCurrency, type CurrencyCode } from '@/lib/currency'
 import {
   DRIVETRAIN_LABELS,
@@ -12,8 +12,11 @@ import {
   STATUS_LABELS,
   TRANSMISSION_LABELS,
 } from '@/lib/labels'
+import { checkRateLimit, getClientIp } from '@/lib/security'
 
 export const dynamic = 'force-dynamic'
+
+const SLUG_RE = /^[a-z0-9-]+$/i
 
 function sanitizeAscii(text: string): string {
   return text
@@ -23,21 +26,32 @@ function sanitizeAscii(text: string): string {
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ slug: string }> },
 ) {
-  const { slug } = await context.params
-  const payload = await getPayloadClient()
-  const settings = await getSiteSettings()
-
-  const result = await payload.find({
-    collection: 'vehicles',
-    where: { slug: { equals: slug } },
-    depth: 2,
-    limit: 1,
+  const ip = getClientIp(req)
+  const rate = checkRateLimit(ip, {
+    bucket: 'pdf',
+    max: 40,
+    windowMs: 5 * 60 * 1000,
   })
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: 'Demasiadas descargas seguidas. Intenta en unos minutos.' },
+      { status: 429 },
+    )
+  }
 
-  const vehicle = result.docs[0]
+  const { slug } = await context.params
+  if (!slug || slug.length > 140 || !SLUG_RE.test(slug)) {
+    return NextResponse.json({ error: 'Identificador de vehículo inválido' }, { status: 400 })
+  }
+
+  const [vehicle, settings] = await Promise.all([
+    getVehicleBySlug(slug),
+    getSiteSettings(),
+  ])
+
   if (!vehicle) {
     return NextResponse.json({ error: 'Vehículo no encontrado' }, { status: 404 })
   }
@@ -105,7 +119,7 @@ export async function GET(
       ? vehicle.category.name
       : ''
 
-  page.drawText(sanitizeAscii(`${brandName} ${catName ? `• ${catName}` : ''} • ${vehicle.year}`), {
+  page.drawText(sanitizeAscii(`${brandName}${catName ? ` | ${catName}` : ''} | ${vehicle.year}`), {
     x: 40,
     y: cursorY,
     size: 10,
@@ -150,18 +164,23 @@ export async function GET(
     })
   }
 
-  // Imagen principal si está disponible en disco
+  // Imagen principal usando variante card pre-generada y ruta validada contra path traversal
   cursorY -= 16
   const mediaObj =
     typeof vehicle.primaryImage === 'object' && vehicle.primaryImage !== null
       ? vehicle.primaryImage
       : null
-  if (mediaObj?.filename) {
-    const mediaPath = path.resolve(process.cwd(), 'media', mediaObj.filename)
-    if (fs.existsSync(mediaPath)) {
+  const targetFilename = mediaObj?.sizes?.card?.filename || mediaObj?.filename
+  if (targetFilename) {
+    const mediaRoot = path.resolve(process.cwd(), 'media')
+    const mediaPath = path.resolve(mediaRoot, targetFilename)
+    if (mediaPath.startsWith(mediaRoot + path.sep) && fs.existsSync(mediaPath)) {
       try {
         const rawBuf = fs.readFileSync(mediaPath)
-        const jpgBuf = await sharp(rawBuf).resize(900, 520, { fit: 'cover' }).jpeg({ quality: 85 }).toBuffer()
+        const jpgBuf = await sharp(rawBuf)
+          .resize(900, 520, { fit: 'cover' })
+          .jpeg({ quality: 85 })
+          .toBuffer()
         const embeddedImg = await pdfDoc.embedJpg(jpgBuf)
         const imgW = width - 80
         const imgH = 220
@@ -252,7 +271,7 @@ export async function GET(
     cursorY -= 16
     for (const h of vehicle.highlights.slice(0, 6)) {
       if (!h?.label || cursorY < 75) break
-      page.drawText(sanitizeAscii(`• ${h.label}`), {
+      page.drawText(sanitizeAscii(`- ${h.label}`), {
         x: 46,
         y: cursorY,
         size: 9.5,
@@ -287,12 +306,14 @@ export async function GET(
   )
 
   const pdfBytes = await pdfDoc.save()
+  const safeSlug = slug.replace(/[^a-z0-9-]/gi, '')
   return new NextResponse(Buffer.from(pdfBytes), {
     status: 200,
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="ficha-tecnica-${slug}.pdf"`,
-      'Cache-Control': 'no-store',
+      'Content-Disposition': `attachment; filename="ficha-tecnica-${safeSlug}.pdf"`,
+      'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
+      'X-Content-Type-Options': 'nosniff',
     },
   })
 }

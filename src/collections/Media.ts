@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isStaff } from './Users'
+import { canManageCatalog } from './Users'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -12,9 +12,9 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: isStaff,
-    update: isStaff,
-    delete: isStaff,
+    create: canManageCatalog,
+    update: canManageCatalog,
+    delete: canManageCatalog,
   },
   upload: {
     staticDir: 'media',

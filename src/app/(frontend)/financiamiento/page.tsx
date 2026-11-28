@@ -1,4 +1,4 @@
-import { getPayloadClient, getSiteSettings } from '@/lib/payload'
+import { getFinancingPartners, getSiteSettings } from '@/lib/payload'
 import { FinancingCalculator } from '@/components/vehicles/FinancingCalculator'
 import { PartnerAccordion } from '@/components/financing/PartnerAccordion'
 import { LeadForm } from '@/components/forms/LeadForm'
@@ -12,15 +12,9 @@ export const metadata = {
 }
 
 export default async function FinanciamientoPage() {
-  const payload = await getPayloadClient()
-  const [settings, partnersRes] = await Promise.all([
+  const [settings, partners] = await Promise.all([
     getSiteSettings(),
-    payload.find({
-      collection: 'financing-partners',
-      where: { active: { equals: true } },
-      sort: 'sortOrder',
-      limit: 10,
-    }),
+    getFinancingPartners(),
   ])
 
   return (
@@ -54,7 +48,7 @@ export default async function FinanciamientoPage() {
             title="Pre-calificación en línea"
             subtitle="Envíanos tus datos y un asesor te prepara tu cotización bancaria."
             submitLabel="Solicitar pre-calificación"
-            financingPartners={partnersRes.docs.map((p) => ({ name: p.name }))}
+            financingPartners={partners.map((p) => ({ name: p.name }))}
             sourcePath="/financiamiento"
           />
         </div>
@@ -65,7 +59,7 @@ export default async function FinanciamientoPage() {
           Entidades y requisitos
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {partnersRes.docs.map((partner) => (
+          {partners.map((partner) => (
             <div
               key={partner.id}
               className="bg-white rounded-2xl p-6 border border-zinc-200 shadow-sm space-y-4"

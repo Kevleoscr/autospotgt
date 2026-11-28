@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import {
@@ -126,7 +127,9 @@ export default async function InventarioPage({
               Mostrando <strong className="text-obsidian">{result.totalDocs}</strong>{' '}
               {result.totalDocs === 1 ? 'vehículo' : 'vehículos'}
             </div>
-            <SortSelect current={orden} />
+            <Suspense fallback={<div className="h-9 w-44 rounded-xl bg-zinc-100 animate-pulse" />}>
+              <SortSelect current={orden} />
+            </Suspense>
           </div>
 
           {activeChips.length > 0 && (
@@ -169,10 +172,11 @@ export default async function InventarioPage({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-              {result.docs.map((vehicle) => (
+              {result.docs.map((vehicle, idx) => (
                 <VehicleCard
                   key={vehicle.id}
                   vehicle={vehicle as unknown as VehicleCardData}
+                  priority={idx < 3}
                 />
               ))}
             </div>

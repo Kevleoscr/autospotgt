@@ -3,6 +3,9 @@ node_modules
 .git
 .env
 media/*
+private-media/*
 *.log
+*.tsbuildinfo
+README.md
 .DS_Store
 Thumbs.db

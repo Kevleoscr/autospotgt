@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
-import { isStaff } from './Users'
+import { canManageCatalog } from './Users'
+import { CACHE_TAGS, safeRevalidateTag } from '../lib/cache'
 
 function toSlug(val: string): string {
   return val
@@ -24,9 +25,9 @@ export const Vehicles: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: isStaff,
-    update: isStaff,
-    delete: isStaff,
+    create: canManageCatalog,
+    update: canManageCatalog,
+    delete: canManageCatalog,
   },
   hooks: {
     beforeValidate: [
@@ -36,6 +37,16 @@ export const Vehicles: CollectionConfig = {
           data.slug = data.year ? `${base}-${data.year}` : base
         }
         return data
+      },
+    ],
+    afterChange: [
+      () => {
+        safeRevalidateTag(CACHE_TAGS.vehicles)
+      },
+    ],
+    afterDelete: [
+      () => {
+        safeRevalidateTag(CACHE_TAGS.vehicles)
       },
     ],
   },

@@ -7,7 +7,7 @@ import {
   MessageCircle,
   ShieldCheck,
 } from 'lucide-react'
-import { getPayloadClient, getSiteSettings } from '@/lib/payload'
+import { getPayloadClient, getSiteSettings, getVehicleBySlug } from '@/lib/payload'
 import { convertPrice, formatCurrency, type CurrencyCode } from '@/lib/currency'
 import {
   DRIVETRAIN_LABELS,
@@ -31,19 +31,36 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const payload = await getPayloadClient()
-  const res = await payload.find({
-    collection: 'vehicles',
-    where: { slug: { equals: slug } },
-    limit: 1,
-  })
-  const v = res.docs[0]
+  const [v, settings] = await Promise.all([getVehicleBySlug(slug), getSiteSettings()])
   if (!v) return { title: 'Vehículo no encontrado' }
+
+  const title = `${v.title} (${v.year})`
+  const baseCur = (v.currency as CurrencyCode) || 'USD'
+  const priceStr = formatCurrency(Number(v.priceAmount), baseCur)
+  const description =
+    v.description ||
+    `${v.title} ${v.year} (${priceStr}) con ${Number(v.mileageKm).toLocaleString('en-US')} km en ${settings.siteName}.`
+  const ogImage =
+    typeof v.primaryImage === 'object' && v.primaryImage !== null
+      ? v.primaryImage.sizes?.card?.url || v.primaryImage.url
+      : null
+
   return {
-    title: `${v.title} (${v.year})`,
-    description:
-      v.description ||
-      `${v.title} ${v.year} con ${Number(v.mileageKm).toLocaleString('en-US')} km en Auto Spot GT.`,
+    title,
+    description,
+    openGraph: {
+      title: `${title} — ${priceStr} | ${settings.siteName}`,
+      description,
+      type: 'website',
+      locale: 'es_GT',
+      ...(ogImage ? { images: [{ url: ogImage, width: 800, height: 600, alt: v.title }] } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} — ${priceStr}`,
+      description,
+      ...(ogImage ? { images: [ogImage] } : {}),
+    },
   }
 }
 
@@ -54,15 +71,10 @@ export default async function VehicleDetailPage({
 }) {
   const { slug } = await params
   const payload = await getPayloadClient()
-  const settings = await getSiteSettings()
-
-  const res = await payload.find({
-    collection: 'vehicles',
-    where: { slug: { equals: slug } },
-    depth: 2,
-    limit: 1,
-  })
-  const vehicle = res.docs[0]
+  const [vehicle, settings] = await Promise.all([
+    getVehicleBySlug(slug),
+    getSiteSettings(),
+  ])
   if (!vehicle) notFound()
 
   const brandObj =
@@ -84,13 +96,20 @@ export default async function VehicleDetailPage({
 
   const galleryItems: GalleryItem[] = []
   if (typeof vehicle.primaryImage === 'object' && vehicle.primaryImage?.url) {
-    galleryItems.push({ url: vehicle.primaryImage.url, alt: vehicle.title })
+    galleryItems.push({
+      url: vehicle.primaryImage.url,
+      cardUrl: vehicle.primaryImage.sizes?.card?.url || vehicle.primaryImage.url,
+      thumbUrl: vehicle.primaryImage.sizes?.thumbnail?.url || vehicle.primaryImage.url,
+      alt: vehicle.title,
+    })
   }
   if (Array.isArray(vehicle.gallery)) {
     for (const g of vehicle.gallery) {
       if (typeof g.image === 'object' && g.image?.url) {
         galleryItems.push({
           url: g.image.url,
+          cardUrl: g.image.sizes?.card?.url || g.image.url,
+          thumbUrl: g.image.sizes?.thumbnail?.url || g.image.url,
           alt: g.caption || vehicle.title,
         })
       }
@@ -145,8 +164,56 @@ export default async function VehicleDetailPage({
     })
   }
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3108').replace(/\/$/, '')
+  const primaryCardUrl =
+    typeof vehicle.primaryImage === 'object' && vehicle.primaryImage !== null
+      ? vehicle.primaryImage.sizes?.card?.url || vehicle.primaryImage.url
+      : null
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Car',
+    name: `${vehicle.title} (${vehicle.year})`,
+    ...(vehicle.description ? { description: vehicle.description } : {}),
+    ...(brandObj?.name ? { brand: { '@type': 'Brand', name: brandObj.name } } : {}),
+    vehicleModelDate: vehicle.year,
+    mileageFromOdometer: {
+      '@type': 'QuantitativeValue',
+      value: Number(vehicle.mileageKm),
+      unitCode: 'KMT',
+    },
+    fuelType: FUEL_LABELS[vehicle.fuelType] || vehicle.fuelType,
+    vehicleTransmission: TRANSMISSION_LABELS[vehicle.transmission] || vehicle.transmission,
+    ...(primaryCardUrl
+      ? {
+          image: [
+            primaryCardUrl.startsWith('http')
+              ? primaryCardUrl
+              : `${siteUrl}${primaryCardUrl.startsWith('/') ? primaryCardUrl : `/${primaryCardUrl}`}`,
+          ],
+        }
+      : {}),
+    offers: {
+      '@type': 'Offer',
+      price: Number(vehicle.priceAmount),
+      priceCurrency: baseCur,
+      availability:
+        vehicle.status === 'vendido'
+          ? 'https://schema.org/SoldOut'
+          : vehicle.status === 'reservado'
+            ? 'https://schema.org/LimitedAvailability'
+            : 'https://schema.org/InStock',
+      url: `${siteUrl}/vehiculos/${vehicle.slug}`,
+    },
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
       {/* Breadcrumb */}
       <nav className="text-xs text-zinc-500 flex items-center gap-2">
         <Link href="/" className="hover:text-obsidian">Inicio</Link>

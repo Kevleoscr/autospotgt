@@ -24,7 +24,13 @@ export interface VehicleCardData {
   primaryImage?: { url?: string | null; sizes?: { card?: { url?: string | null } } } | number | null
 }
 
-export function VehicleCard({ vehicle }: { vehicle: VehicleCardData }) {
+export function VehicleCard({
+  vehicle,
+  priority = false,
+}: {
+  vehicle: VehicleCardData
+  priority?: boolean
+}) {
   const { currencyMode, usdToGtqRate } = useCurrency()
   const prices = getVehicleDisplayPrices(
     Number(vehicle.priceAmount),
@@ -52,8 +58,12 @@ export function VehicleCard({ vehicle }: { vehicle: VehicleCardData }) {
           <img
             src={imgUrl}
             alt={vehicle.title}
+            width={800}
+            height={600}
+            decoding="async"
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            loading="lazy"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-zinc-500 text-sm">

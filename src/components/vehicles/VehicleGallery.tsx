@@ -5,6 +5,8 @@ import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
 
 export interface GalleryItem {
   url: string
+  cardUrl?: string
+  thumbUrl?: string
   alt: string
 }
 
@@ -38,8 +40,12 @@ export function VehicleGallery({ items }: { items: GalleryItem[] }) {
     <div className="space-y-3">
       <div className="relative aspect-[16/10] bg-zinc-950 rounded-2xl overflow-hidden group border border-zinc-200">
         <img
-          src={current.url}
+          src={current.cardUrl || current.url}
           alt={current.alt}
+          width={800}
+          height={600}
+          decoding="async"
+          fetchPriority={activeIndex === 0 ? 'high' : undefined}
           className="w-full h-full object-cover cursor-zoom-in"
           onClick={() => setLightboxOpen(true)}
         />
@@ -88,7 +94,15 @@ export function VehicleGallery({ items }: { items: GalleryItem[] }) {
                   : 'border-transparent opacity-70 hover:opacity-100'
               }`}
             >
-              <img src={item.url} alt={item.alt} className="w-full h-full object-cover" />
+              <img
+                src={item.thumbUrl || item.url}
+                alt={item.alt}
+                width={400}
+                height={300}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
             </button>
           ))}
         </div>

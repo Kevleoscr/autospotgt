@@ -9,9 +9,10 @@ import {
   Zap,
 } from 'lucide-react'
 import {
+  getFeaturedVehicles,
+  getFinancingPartners,
   getHomePage,
   getInventoryFilterOptions,
-  getPayloadClient,
 } from '@/lib/payload'
 import { QuickSearchBar } from '@/components/vehicles/QuickSearchBar'
 import { VehicleCard, type VehicleCardData } from '@/components/vehicles/VehicleCard'
@@ -28,28 +29,16 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
 }
 
 export default async function HomePageRoute() {
-  const payload = await getPayloadClient()
-  const [home, { brands, categories }, featuredRes, partnersRes] = await Promise.all([
+  const [home, { brands, categories }, featuredVehicles, financingPartners] = await Promise.all([
     getHomePage(),
     getInventoryFilterOptions(),
-    payload.find({
-      collection: 'vehicles',
-      where: { featured: { equals: true } },
-      depth: 2,
-      limit: 6,
-      sort: '-createdAt',
-    }),
-    payload.find({
-      collection: 'financing-partners',
-      where: { active: { equals: true } },
-      sort: 'sortOrder',
-      limit: 6,
-    }),
+    getFeaturedVehicles(),
+    getFinancingPartners(),
   ])
 
   const heroMediaUrl =
     typeof home.heroImage === 'object' && home.heroImage !== null
-      ? home.heroImage.url
+      ? home.heroImage.sizes?.hero?.url || home.heroImage.url
       : null
 
   return (
@@ -60,6 +49,10 @@ export default async function HomePageRoute() {
           <img
             src={heroMediaUrl}
             alt="Showroom Auto Spot GT"
+            width={1600}
+            height={900}
+            decoding="async"
+            fetchPriority="high"
             className="absolute inset-0 w-full h-full object-cover opacity-40"
           />
         )}
@@ -109,10 +102,11 @@ export default async function HomePageRoute() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {featuredRes.docs.map((vehicle) => (
+          {featuredVehicles.map((vehicle, idx) => (
             <VehicleCard
               key={vehicle.id}
               vehicle={vehicle as unknown as VehicleCardData}
+              priority={idx < 3}
             />
           ))}
         </div>
@@ -246,7 +240,7 @@ export default async function HomePageRoute() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {partnersRes.docs.map((p) => (
+          {financingPartners.slice(0, 6).map((p) => (
             <Link
               key={p.id}
               href="/financiamiento"

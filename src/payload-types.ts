@@ -71,6 +71,7 @@ export interface Config {
     brands: Brand;
     'vehicle-categories': VehicleCategory;
     leads: Lead;
+    'lead-media': LeadMedia;
     'financing-partners': FinancingPartner;
     'insurance-partners': InsurancePartner;
     media: Media;
@@ -86,6 +87,7 @@ export interface Config {
     brands: BrandsSelect<false> | BrandsSelect<true>;
     'vehicle-categories': VehicleCategoriesSelect<false> | VehicleCategoriesSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
+    'lead-media': LeadMediaSelect<false> | LeadMediaSelect<true>;
     'financing-partners': FinancingPartnersSelect<false> | FinancingPartnersSelect<true>;
     'insurance-partners': InsurancePartnersSelect<false> | InsurancePartnersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -289,7 +291,7 @@ export interface Lead {
   desiredTermMonths?: number | null;
   photos?:
     | {
-        image: number | Media;
+        image: number | LeadMedia;
         id?: string | null;
       }[]
     | null;
@@ -297,6 +299,35 @@ export interface Lead {
   notes?: string | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lead-media".
+ */
+export interface LeadMedia {
+  id: number;
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -420,6 +451,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'leads';
         value: number | Lead;
+      } | null)
+    | ({
+        relationTo: 'lead-media';
+        value: number | LeadMedia;
       } | null)
     | ({
         relationTo: 'financing-partners';
@@ -587,6 +622,38 @@ export interface LeadsSelect<T extends boolean = true> {
   notes?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lead-media_select".
+ */
+export interface LeadMediaSelect<T extends boolean = true> {
+  alt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
